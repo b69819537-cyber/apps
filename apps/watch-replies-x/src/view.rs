@@ -100,6 +100,27 @@ impl<const N: usize> Line<N> {
         }
     }
 
+    /// Pushes a small number as digits.
+    fn push_u8(&mut self, mut v: u8) {
+        let mut tmp = [0u8; 3];
+        let mut n = 0usize;
+        loop {
+            tmp[n] = b'0' + v % 10;
+            n += 1;
+            v /= 10;
+            if v == 0 {
+                break;
+            }
+        }
+        while n > 0 {
+            n -= 1;
+            if self.n < N {
+                self.b[self.n] = tmp[n];
+                self.n += 1;
+            }
+        }
+    }
+
     fn as_str(&self) -> &str {
         core::str::from_utf8(&self.b[..self.n]).unwrap_or("")
     }
@@ -127,6 +148,14 @@ fn from_of(m: &Msg, out: &mut Line<80>) {
 
 fn preview(text: &str, out: &mut Line<56>) {
     out.push_short(body(text), 40);
+}
+
+fn reply_status(last: u8) -> &'static str {
+    match last {
+        1 => "Sent",
+        2 => "Not sent",
+        _ => "Sending...",
+    }
 }
 
 /// Builds the screen `m.screen` from `m`; `flush` submits a full batch (the device passes `Batch::submit`, the
@@ -197,13 +226,25 @@ fn home(
         let (c, _, _) = look::value_row(b, v.list, from.as_str(), pv.as_str())?;
         v.add(c, Hit::Latest);
         quick_rows(b, flush, m, accent, v)?;
+        if m.last_reply != 0 {
+            ensure(b, flush)?;
+            look::fact(b, v.list, "Last reply", reply_status(m.last_reply))?;
+        }
     } else {
         ensure(b, flush)?;
         look::note(b, v.list, "No messages yet. Start the Watch Replies X phone app to get notifications here.")?;
     }
     if m.has_msg || m.hist_n > 0 {
         ensure(b, flush)?;
-        let (c, _) = look::row(b, v.list, "History")?;
+        let mut count = Line::<24>::new();
+        let n = m.hist_n.min(HIST_MAX as u8);
+        if n == 1 {
+            count.push("1 message");
+        } else {
+            count.push_u8(n);
+            count.push(" messages");
+        }
+        let (c, _, _) = look::value_row(b, v.list, "History", count.as_str())?;
         v.add(c, Hit::History);
     }
     ensure(b, flush)?;
@@ -264,13 +305,8 @@ fn message(
     notes(b, flush, v.list, body(m.cur.text()))?;
     quick_rows(b, flush, m, accent, v)?;
     if m.last_reply != 0 {
-        let status = match m.last_reply {
-            1 => "Sent",
-            2 => "Not sent",
-            _ => "Sending...",
-        };
         ensure(b, flush)?;
-        look::fact(b, v.list, "Last reply", status)?;
+        look::fact(b, v.list, "Last reply", reply_status(m.last_reply))?;
     }
     ensure(b, flush)?;
     let (c, _) = look::button_row(b, v.list, "Back")?;
@@ -319,7 +355,7 @@ fn settings(
     ensure(b, flush)?;
     look::note(b, v.list, "Quick replies, language and watch app updates are set in the phone app.")?;
     ensure(b, flush)?;
-    look::note(b, v.list, "Messages in Latin or Cyrillic letters show as written. The phone transliterates other languages.")?;
+    look::note(b, v.list, "Latin and Cyrillic show as written. The phone writes other languages (Persian, Arabic, Chinese, Hindi) in Latin letters.")?;
     if m.hist_n > 0 {
         ensure(b, flush)?;
         let c = look::delete_row(b, v.list, "Clear history", "The messages in this app", accent)?;

@@ -9,8 +9,10 @@ be answered again from History, and it vibrates on a new message (switch it off 
 
 The screens are built from the stock watch components (`cmf-look`): the watch's own lists, cards, switch and confirm
 sheet, in the watch's look and accent colour. The watch app speaks English and shows text in the letters the watch
-font has: Latin and Cyrillic. The phone app sends other scripts (Persian, Arabic, Chinese, Hindi and so on)
-transliterated to Latin letters.
+font has: Latin and Cyrillic. The phone app writes other scripts (Persian, Arabic, Chinese, Hindi and so on) in
+Latin letters: Persian and Arabic come out as readable Finglish (سلام -> salam, چطوری -> chetori), the rest through
+the phone's transliterator. A quick reply set in Persian or another script is sent to the contact in the original
+script, not in the Latin form shown on the watch.
 
 The watch app works with its own Android phone app, Watch Replies X, not FMC Companion:
 https://github.com/b69819537-cyber/watch-replies-x
